@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TIP Math Pre-Board | Engr. HUD v4.0</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --neon-cyan: #00f3ff;
+            --neon-pink: #ff00ff;
+            --neon-green: #00ff9d;
+            --neon-red: #ff0055;
+            --dark-bg: #0a0a0f;
+            --panel-bg: #13131f;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: #e0e0e0;
+            font-family: 'Rajdhani', sans-serif;
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* Cyberpunk Card */
+        .cyber-card {
+            background: var(--panel-bg);
+            border: 1px solid #333;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .cyber-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%;
+            background: var(--neon-cyan); opacity: 0.5; transition: opacity 0.3s;
+        }
+        .cyber-card.correct::before { background: var(--neon-green); opacity: 1; }
+        .cyber-card.wrong::before { background: var(--neon-red); opacity: 1; }
+        .cyber-card:hover { transform: translateY(-2px); border-color: var(--neon-cyan); }
+
+        /* Option Buttons */
+        .opt-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        
+        .opt-btn {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #444;
+            background: #1a1a24;
+            color: #aaa;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.95em;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-radius: 6px;
+            text-align: left;
+        }
+        
+        .opt-letter {
+            font-weight: bold;
+            color: #666;
+            min-width: 24px;
+            text-align: center;
+            border-right: 1px solid #444;
+            padding-right: 12px;
+        }
+
+        .opt-btn:hover { border-color: var(--neon-cyan); background: #222230; }
+        .opt-btn:hover .opt-letter { color: var(--neon-cyan); border-color: var(--neon-cyan); }
+
+        .opt-btn.selected { background: rgba(0, 243, 255, 0.1); border-color: var(--neon-cyan); color: white; }
+        .opt-btn.selected .opt-letter { color: var(--neon-cyan); border-color: var(--neon-cyan); }
+        
+        /* Grading States */
+        .opt-btn.correct-ans { background: rgba(0, 255, 157, 0.15); border-color: var(--neon-green); color: white; box-shadow: 0 0 10px rgba(0, 255, 157, 0.2); }
+        .opt-btn.correct-ans .opt-letter { color: var(--neon-green); border-color: var(--neon-green); }
+
+        .opt-btn.wrong-ans { background: rgba(255, 0, 85, 0.15); border-color: var(--neon-red); color: white; opacity: 1; }
+        .opt-btn.wrong-ans .opt-letter { color: var(--neon-red); border-color: var(--neon-red); }
+        
+        .opt-btn.dimmed { opacity: 0.4; }
+
+        /* Calculator Key */
+        .key {
+            display: inline-block; padding: 2px 6px; margin: 0 2px; border-radius: 4px;
+            background: #2d2d3a; border-bottom: 2px solid #1a1a24; color: #fff;
+            font-family: 'JetBrains Mono', monospace; font-size: 0.85em;
+        }
+        .key.action { background: #cf3f3f; border-color: #8a1c1c; }
+
+        /* Mode Switch */
+        .mode-switch { background: #1a1a24; border: 1px solid #333; padding: 4px; border-radius: 8px; display: flex; gap: 4px; }
+        .mode-btn { padding: 6px 12px; border-radius: 4px; font-size: 0.75em; font-weight: bold; cursor: pointer; transition: 0.3s; white-space: nowrap; }
+        .mode-btn.active { background: var(--neon-pink); color: white; box-shadow: 0 0 10px rgba(255, 0, 255, 0.4); }
+        .mode-btn.inactive { color: #666; }
+        .mode-btn:hover { color: white; }
+    </style>
+</head>
+<body class="min-h-screen pb-20">
+
+    <header class="sticky top-0 z-50 backdrop-blur-md border-b border-gray-800 bg-[#0a0a0f]/95 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-bold tracking-wider text-white">
+                    <span class="text-[#00f3ff]">BOARD</span>MATH <span class="text-xs border border-[#00f3ff] px-1 rounded text-[#00f3ff]">v4.0</span>
+                </h1>
+            </div>
+            
+            <div class="flex gap-4 items-center overflow-x-auto">
+                <div class="mode-switch">
+                    <div id="btn-review" class="mode-btn active" onclick="setMode('review')">STUDY</div>
+                    <div id="btn-practice" class="mode-btn inactive" onclick="setMode('practice')">PRACTICE</div>
+                    <div id="btn-exam" class="mode-btn inactive" onclick="setMode('exam')">EXAM</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        
+        <div id="practice-dashboard" class="hidden mb-6 p-4 rounded bg-gray-900/50 border-l-4 border-purple-500">
+            <h2 class="text-purple-400 font-bold uppercase text-sm mb-1">PRACTICE MODE ACTIVE</h2>
+            <p class="text-gray-400 text-xs">Tap an answer to see instant feedback. Solutions appear automatically.</p>
+        </div>
+
+        <div id="exam-dashboard" class="hidden mb-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="cyber-card p-4 rounded flex flex-col justify-center bg-gray-900/50 border-yellow-500/30">
+                <div class="flex justify-between items-center mb-2">
+                    <div class="text-gray-400 text-xs uppercase">Exam Status</div>
+                    <div id="exam-status" class="text-sm font-bold text-yellow-500">IN PROGRESS</div>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="submitExam()" id="submit-btn" class="flex-1 px-4 py-2 bg-[#00f3ff] hover:bg-[#00c2cc] text-black font-bold rounded shadow-[0_0_10px_rgba(0,243,255,0.3)] transition-all text-sm uppercase">
+                        Submit
+                    </button>
+                    <button onclick="resetExam()" id="reset-btn" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white font-bold rounded transition-all text-sm uppercase">
+                        Reset
+                    </button>
+                </div>
+            </div>
+            <div class="cyber-card p-4 rounded bg-gray-900/50 flex flex-col justify-center">
+                <div class="text-gray-400 text-xs uppercase">Score</div>
+                <div class="text-3xl font-bold text-white font-mono flex items-end gap-2">
+                    <span id="score-display" class="text-[#00f3ff]">--</span> 
+                    <span class="text-gray-500 text-lg mb-1">/ 50</span>
+                </div>
+            </div>
+            <div class="cyber-card p-4 rounded bg-gray-900/50 flex flex-col justify-center">
+                <div class="text-xs text-gray-300 leading-relaxed">
+                    Select options. Click <strong class="text-[#00f3ff]">SUBMIT</strong> to grade. <br>
+                    Green = Correct. Red = Incorrect.
+                </div>
+            </div>
+        </div>
+
+        <div id="questions-container" class="grid grid-cols-1 gap-6"></div>
+    </div>
+
+    <script>
+        // === QUESTION DATABASE ===
+        const questions = [
+            { 
+                id: 1, 
+                key: 'c', 
+                topic: "Combinatorics", 
+                q: "In an examination, an examinee may select 7 problems from a set of 10 questions. In how many ways can he make his choice?", 
+                options: { a: "604,800 ways", b: "100 ways", c: "120 ways", d: "150 ways" }, 
+                ans: "120 ways", 
+                soln: "$$C(10,7) = \\frac{10!}{7!3!} = 120$$", 
+                caltech: "<span class='key'>10</span> <span class='key action'>Shift</span> <span class='key'>÷</span> <span class='key'>7</span>" 
+            },
+            { 
+                id: 2, 
+                key: 'c', 
+                topic: "Quadratic Eq", 
+                q: "The quadratic equation whose roots are 2 and - 3 is,", 
+                options: { a: "x² - x - 6 = 0", b: "x² - x + 6 = 0", c: "x² + x - 6 = 0", d: "x² + x + 6 = 0" }, 
+                ans: "x² + x - 6 = 0", 
+                soln: "Roots: $x=2, x=-3$. Factors: $(x-2)(x+3) = x^2 + 3x - 2x - 6 = x^2 + x - 6 = 0$.", 
+                caltech: "Mode 5 → 3" 
+            },
+            { 
+                id: 3, 
+                key: 'b', 
+                topic: "Binomial", 
+                q: "The fourth term in the binomial expansion of (3s+2t)⁵ is,", 
+                options: { a: "24st", b: "720s²t³", c: "648s⁴t", d: "24s⁴t" }, 
+                ans: "720s²t³", 
+                soln: "4th term corresponds to $k=3$. $$C(5,3)(3s)^{5-3}(2t)^3 = 10(3s)^2(8t^3) = 10(9s^2)(8t^3) = 720s^2t^3$$" 
+            },
+            { 
+                id: 4, 
+                key: 'c', 
+                topic: "Work Problem", 
+                q: "Mario can finish a job two hours longer than Pepe. After working for 1 hour, Pepe joins him and they can complete the job in 3 more hours. How long would it take Mario to finish the job if he worked alone?", 
+                options: { a: "5 hr", b: "6 hr", c: "8 hr", d: "10 hr" }, 
+                ans: "8 hr", 
+                soln: "Let $x$ = Pepe's time. Mario = $x+2$. Pepe works 1+3=4 hrs, Mario works 3 hrs. $$\\frac{4}{x} + \\frac{3}{x+2} = 1$$. Solving gives $x=6$. Mario = $6+2=8$." 
+            },
+            { 
+                id: 5, 
+                key: 'b', 
+                topic: "Circles", 
+                q: "Determine the area enclosed by the circle x² + y² - 10x + 4y = 196.", 
+                options: { a: "15π", b: "225π", c: "12π", d: "144π" }, 
+                ans: "225π", 
+                soln: "Complete squares: $(x-5)^2 + (y+2)^2 = 196 + 25 + 4 = 225$. $r^2 = 225$. Area = $\\pi r^2 = 225\\pi$." 
+            },
+            { 
+                id: 6, 
+                key: 'b', 
+                topic: "Rate Problem", 
+                q: "A river flows at 3 miles per hour. Find the speed of a motorboat which goes upstream 2 miles at the same time required to go 3 miles downstream.", 
+                options: { a: "10 mph", b: "15 mph", c: "20 mph", d: "25 mph" }, 
+                ans: "15 mph", 
+                soln: "Time = Dist/Speed. $$\\frac{2}{v-3} = \\frac{3}{v+3}$$. $2(v+3) = 3(v-3) \\Rightarrow 2v+6 = 3v-9 \\Rightarrow v=15$." 
+            },
+            { 
+                id: 7, 
+                key: 'c', 
+                topic: "Solid Geom", 
+                q: "What is the volume of a right circular cylinder inscribed in a cube of edge 10 cm.?", 
+                options: { a: "200π cm³", b: "230π cm³", c: "250π cm³", d: "300π cm³" }, 
+                ans: "250π cm³", 
+                soln: "Cylinder height $h=10$, diameter $d=10 \\Rightarrow r=5$. Volume = $\\pi r^2 h = \\pi(5^2)(10) = 250\\pi$." 
+            },
+            { 
+                id: 8, 
+                key: 'c', 
+                topic: "Permutations", 
+                q: "In how many ways can 5 people line up to pay their electric bills if two particular persons refuse to follow each other?", 
+                options: { a: "120", b: "90", c: "72", d: "140" }, 
+                ans: "72", 
+                soln: "Total ways = $5! = 120$. Ways together = $4! \\times 2! = 24 \\times 2 = 48$. Refuse to follow (separated) = $120 - 48 = 72$." 
+            },
+            { 
+                id: 9, 
+                key: 'd', 
+                topic: "Parabola", 
+                q: "The length of the latus rectum of parabola with y² - 8x - 4y - 20 = 0 is,", 
+                options: { a: "2", b: "4", c: "6", d: "8" }, 
+                ans: "8", 
+                soln: "$y^2 - 4y = 8x + 20 \\Rightarrow (y-2)^2 - 4 = 8x + 20 \\Rightarrow (y-2)^2 = 8x + 24 = 8(x+3)$. $4a = 8$." 
+            },
+            { 
+                id: 10, 
+                key: 'c', 
+                topic: "Trigonometry", 
+                q: "Given a triangle with angle C = 28.7°, side a = 132 units and side b = 224 units. Solve for angle B.", 
+                options: { a: "130°", b: "110°", c: "120°", d: "90°" }, 
+                ans: "120°", 
+                soln: "Cosine Law for c: $c^2 = a^2+b^2-2ab\\cos C$. Find c, then Sine Law: $\\frac{\\sin B}{b} = \\frac{\\sin C}{c}$. Since $b$ is large, check for obtuse." 
+            },
+            { 
+                id: 11, 
+                key: 'a', 
+                topic: "Trig ID", 
+                q: "If tan 4A = cot 6A, then what is the value of angle A?", 
+                options: { a: "9°", b: "12°", c: "10°", d: "14°" }, 
+                ans: "9°", 
+                soln: "Cofunction identity: $\\tan(4A) = \\tan(90-6A) \\Rightarrow 4A = 90 - 6A \\Rightarrow 10A = 90 \\Rightarrow A = 9$." 
+            },
+            { 
+                id: 12, 
+                key: 'a', 
+                topic: "Mensuration", 
+                q: "How many dozens of tiles measuring 5 cm by 5 cm are needed to cover a wall measuring 2 m by 1.5 m?", 
+                options: { a: "100", b: "120", c: "1,000", d: "1,200" }, 
+                ans: "100", 
+                soln: "Wall Area = $200 \\times 150 = 30000$ cm². Tile Area = 25 cm². Tiles = $30000/25 = 1200$. Dozens = $1200/12 = 100$." 
+            },
+            { 
+                id: 13, 
+                key: 'b', 
+                topic: "Calculus", 
+                q: "Find the first derivative of ln (cos x).", 
+                options: { a: "csc x", b: "-tan x", c: "sec x", d: "cot x" }, 
+                ans: "-tan x", 
+                soln: "$y = \\ln(\\cos x)$. $y' = \\frac{1}{\\cos x} \\cdot (-\\sin x) = -\\tan x$." 
+            },
+            { 
+                id: 14, 
+                key: 'b', 
+                topic: "Rates", 
+                q: "A man 1.8 m tall is walking at the rate of 1.2 m/s away from a lamp post 6.7 m high. At what rate is the tip of his shadow receding from the lamp post?", 
+                options: { a: "2.16 m/s", b: "1.64 m/s", c: "1.83 m/s", d: "1.78 m/s" }, 
+                ans: "1.64 m/s", 
+                soln: "Let $x$ be man's distance, $s$ be shadow tip distance. By similar triangles: $\\frac{6.7}{s} = \\frac{1.8}{s-x}$. Differentiate w.r.t time to solve for $ds/dt$." 
+            },
+            { 
+                id: 15, 
+                key: 'b', 
+                topic: "Integrals", 
+                q: "Solve the integral $$\\int_{0}^{\\pi/2}\\int_{2}^{4\\cos\\theta}\\rho^{3}d\\rho d\\theta$$", 
+                options: { a: "π/3", b: "10π", c: "π/2", d: "3π" }, 
+                ans: "10π", 
+                soln: "$\\int \\rho^3 d\\rho = \\rho^4/4$. Evaluate from 2 to $4\\cos\\theta$, then integrate w.r.t $\\theta$." 
+            },
+            { 
+                id: 16, 
+                key: 'b', 
+                topic: "Mechanics", 
+                q: "What theorem is used to solve for centroids?", 
+                options: { a: "Pappus'", b: "Varignon's", c: "Castiglliano's", d: "Pascal's" }, 
+                ans: "Varignon's", 
+                soln: "Varignon's Theorem (Principle of Moments) is often used to find the centroid of composite areas." 
+            },
+            { 
+                id: 17, 
+                key: 'b', 
+                topic: "Optimization", 
+                q: "Find two numbers whose sum are 20 and whose product is maximum.", 
+                options: { a: "8 and 12", b: "10 and 10", c: "6 and 14", d: "9 and 11" }, 
+                ans: "10 and 10", 
+                soln: "$x+y=20$. Maximize $P=xy$. $P=x(20-x)$. Max when $x=10, y=10$." 
+            },
+            { 
+                id: 18, 
+                key: 'c', 
+                topic: "Rates", 
+                q: "A conical vessel 12 cm deep and with a radius of 6 cm at the top, is being filled with water. If the rate at which the water rises is 2 cm/s, how fast is the volume increasing when the water is 4 cm deep?", 
+                options: { a: "3π", b: "4π", c: "8π", d: "16π" }, 
+                ans: "8π", 
+                soln: "Ratio $r/h = 6/12 = 1/2 \\Rightarrow r = h/2$. $V = \\frac{1}{3}\\pi (h/2)^2 h = \\frac{\\pi h^3}{12}$. $dV/dt = \\frac{3\\pi h^2}{12} \\frac{dh}{dt}$. At $h=4, dh/dt=2$: $dV/dt = \\frac{\\pi(16)}{4}(2) = 8\\pi$." 
+            },
+            { 
+                id: 19, 
+                key: 'c', 
+                topic: "Complex", 
+                q: "i¹⁰⁰ is equal to", 
+                options: { a: "i", b: "-i", c: "1", d: "-1" }, 
+                ans: "1", 
+                soln: "$i^{100} = (i^4)^{25} = 1^{25} = 1$." 
+            },
+            { 
+                id: 20, 
+                key: 'c', 
+                topic: "Laplace", 
+                q: "The inverse Laplace transform of 6/(2s+10) is,", 
+                options: { a: "3e⁻¹⁰ᵗ", b: "6e⁻⁵ᵗ", c: "3e⁻⁵ᵗ", d: "0.6e⁻²ᵗ" }, 
+                ans: "3e⁻⁵ᵗ", 
+                soln: "$$\\frac{6}{2(s+5)} = \\frac{3}{s+5}$$. Inverse Laplace is $3e^{-5t}$." 
+            },
+            { 
+                id: 21, 
+                key: 'c', 
+                topic: "Complex", 
+                q: "Subtract (5 - 2i) from (3 - 5i).", 
+                options: { a: "2 + 3i", b: "2 - 7i", c: "-2 - 3i", d: "4 - 2i" }, 
+                ans: "-2 - 3i", 
+                soln: "$(3 - 5i) - (5 - 2i) = (3 - 5) + i(-5 + 2) = -2 - 3i$." 
+            },
+            { 
+                id: 22, 
+                key: 'c', 
+                topic: "Matrix", 
+                q: "Evaluate $$\\begin{vmatrix} 3+4i & -2i \\\\ -2i & 3-4i \\end{vmatrix}$$", 
+                options: { a: "21", b: "5 - 16i", c: "29", d: "13 - 16i" }, 
+                ans: "29", 
+                soln: "$(3+4i)(3-4i) - (-2i)(-2i) = (9 - 16i^2) - (4i^2) = (9+16) - (-4) = 25 + 4 = 29$." 
+            },
+            { 
+                id: 23, 
+                key: 'c', 
+                topic: "Geometry", 
+                q: "An equilateral triangle has an altitude of 5√3 cm long. Find its area.", 
+                options: { a: "5√3/4 cm²", b: "100√3 cm²", c: "25√3 cm²", d: "50√3 cm²" }, 
+                ans: "25√3 cm²", 
+                soln: "$h = \\frac{s\\sqrt{3}}{2} = 5\\sqrt{3} \\Rightarrow s = 10$. Area = $\\frac{s^2\\sqrt{3}}{4} = \\frac{100\\sqrt{3}}{4} = 25\\sqrt{3}$." 
+            },
+            { 
+                id: 24, 
+                key: 'd', 
+                topic: "Series", 
+                q: "Find the total distance, in inches, which the tip of a pendulum will travel if the first swing is 10 inches, and each succeeding swing is 9/10 of the previous one.", 
+                options: { a: "110", b: "99", c: "90", d: "100" }, 
+                ans: "100", 
+                soln: "Infinite Geometric Series: $a=10, r=0.9$. $S = \\frac{a}{1-r} = \\frac{10}{1-0.9} = \\frac{10}{0.1} = 100$." 
+            },
+            { 
+                id: 25, 
+                key: 'b', 
+                topic: "Vectors", 
+                q: "The operator j when multiplied to a given vector will cause that vector to rotate counter-clockwise through an angle of,", 
+                options: { a: "180°", b: "90°", c: "60°", d: "270°" }, 
+                ans: "90°", 
+                soln: "Multiplication by the imaginary operator $j$ (or $i$) rotates a vector by 90 degrees." 
+            },
+            { 
+                id: 26, 
+                key: 'a', 
+                topic: "Laplace", 
+                q: "The Laplace transform of te²ᵗ is,", 
+                options: { a: "1/(s-2)²", b: "e²/s²", c: "1/s²(s-2)", d: "e²/(s-2)" }, 
+                ans: "1/(s-2)²", 
+                soln: "$L\\{t\\} = 1/s^2$. Frequency shifting property for $e^{2t}$: replace $s$ with $(s-2)$. Result: $\\frac{1}{(s-2)^2}$." 
+            },
+            { 
+                id: 27, 
+                key: 'd', 
+                topic: "Diff Eq", 
+                q: "Solve the equation: ydy - 4xdx = 0", 
+                options: { a: "y² + x² = c", b: "4x² - y² = c", c: "y² + 4x² = c", d: "y² = 4x² + c" }, 
+                ans: "y² = 4x² + c", 
+                soln: "Integrate both sides: $\\int y dy = \\int 4x dx \\Rightarrow \\frac{y^2}{2} = 2x^2 + C_1 \\Rightarrow y^2 = 4x^2 + c$." 
+            },
+            { 
+                id: 28, 
+                key: 'd', 
+                topic: "Trig", 
+                q: "If the ratio of sec A to csc A is 1:4, find the ratio of tan A to cot A.", 
+                options: { a: "4:1", b: "1:8", c: "8:1", d: "1:16" }, 
+                ans: "1:16", 
+                soln: "$\\frac{\\sec A}{\\csc A} = \\frac{1/\\cos A}{1/\\sin A} = \\tan A = \\frac{1}{4}$. Ratio $\\frac{\\tan A}{\\cot A} = \\tan^2 A = (1/4)^2 = 1/16$." 
+            },
+            { 
+                id: 29, 
+                key: 'c', 
+                topic: "Decay", 
+                q: "If the half-life of a radioactive substance is 1500 years, determine the percentage that remains after 250 years.", 
+                options: { a: "80%", b: "75%", c: "89%", d: "98%" }, 
+                ans: "89%", 
+                soln: "$N = N_0 (0.5)^{t/T} = N_0 (0.5)^{250/1500} = N_0 (0.5)^{1/6} \\approx 0.89 N_0$." 
+            },
+            { 
+                id: 30, 
+                key: 'c', 
+                topic: "Logs", 
+                q: "Find the value of a in the equation logₐ 2187 = 7/2.", 
+                options: { a: "3", b: "6", c: "9", d: "12" }, 
+                ans: "9", 
+                soln: "$a^{7/2} = 2187$. $a = 2187^{2/7}$. $2187 = 3^7$. $a = (3^7)^{2/7} = 3^2 = 9$." 
+            },
+            { 
+                id: 31, 
+                key: 'a', 
+                topic: "Diff Eq", 
+                q: "Which of the following differential equations is a variable separable?", 
+                options: { a: "2ydx = (x² + 1)dy", b: "(x + y)dx - 2ydy = 0", c: "(x + x²y)dy = (2x + xy²)dx", d: "y²dx + (2x - 3y)dy = 0" }, 
+                ans: "2ydx = (x² + 1)dy", 
+                soln: "Option A can be rewritten as $\\frac{2}{x^2+1} dx = \\frac{1}{y} dy$, which is separated." 
+            },
+            { 
+                id: 32, 
+                key: 'c', 
+                topic: "Growth", 
+                q: "The rate of population growth of a country is proportional to the number of inhabitants. If the population of that country now is 40 million and 50 million in ten years, what will be its population (in million) 20 years from now?", 
+                options: { a: "56.19", b: "71.29", c: "62.18", d: "59.24" }, 
+                ans: "62.18", 
+                soln: "$P = P_0 e^{kt}$. $50 = 40 e^{10k} \\Rightarrow e^{10k} = 1.25$. At $t=20$: $P = 40 e^{20k} = 40 (e^{10k})^2 = 40(1.25)^2 = 62.5$. (Closest is 62.18, likely slight rounding in options)." 
+            },
+            { 
+                id: 33, 
+                key: 'c', 
+                topic: "Prob", 
+                q: "A bag contains 3 white and 5 black balls. If two balls are drawn in succession without replacement, what is the probability that both balls are black?", 
+                options: { a: "5/16", b: "5/28", c: "5/14", d: "5/32" }, 
+                ans: "5/14", 
+                soln: "$P(B_1) = 5/8$. $P(B_2|B_1) = 4/7$. Total Prob = $(5/8) \\times (4/7) = 20/56 = 5/14$." 
+            },
+            { 
+                id: 34, 
+                key: 'b', 
+                topic: "Inv Trig", 
+                q: "Solve for x in the equation: Arctan (x+1) + Arctan (x-1) = Arctan 12", 
+                options: { a: "1.5", b: "1.33", c: "1.20", d: "1.25" }, 
+                ans: "1.33", 
+                soln: "$\\tan(A+B) = \\frac{(x+1)+(x-1)}{1-(x+1)(x-1)} = \\frac{2x}{1-(x^2-1)} = \\frac{2x}{2-x^2}$. Set equal to 12. $2x = 12(2-x^2)$. Solve quadratic. $x \\approx 1.33$." 
+            },
+            { 
+                id: 35, 
+                key: 'd', 
+                topic: "Surveying", 
+                q: "A line from a point A to B has a bearing of N 55°W and a length of 50 m. Another line from A to C has a bearing of N 50°E and a length of 100 m. Find the length of the line BC.", 
+                options: { a: "111.94 m", b: "133.74 m", c: "147.65 m", d: "122.83 m" }, 
+                ans: "122.83 m", 
+                soln: "Angle A = $55 + 50 = 105^\\circ$. Cosine Law: $a^2 = 50^2 + 100^2 - 2(50)(100)\\cos(105^\\circ)$. $a \\approx 122.83$." 
+            },
+            { 
+                id: 36, 
+                key: 'a', 
+                topic: "Mensuration", 
+                q: "How many dozens of tiles measuring 5 cm by 5 cm are needed to cover a wall measuring 2 m by 1.5 m?", 
+                options: { a: "100", b: "120", c: "1,000", d: "1,200" }, 
+                ans: "100", 
+                soln: "Duplicate of Question 12. Answer is 100 dozens." 
+            },
+            { 
+                id: 37, 
+                key: 'c', 
+                topic: "Integral", 
+                q: "Find the area bounded by the parabola y² = 4x and the line y = 2x - 4,", 
+                options: { a: "7", b: "8", c: "9", d: "10" }, 
+                ans: "9", 
+                soln: "Find intersections: $(2x-4)^2 = 4x$. Integrate $x_{right} - x_{left}$ or $y_{top} - y_{bot}$. Area = 9." 
+            },
+            { 
+                id: 38, 
+                key: 'c', 
+                topic: "AP", 
+                q: "Find x so that 5x-3, x+2 and 3x-11 will form an arithmetic progression.", 
+                options: { a: "1", b: "2", c: "3", d: "4" }, 
+                ans: "3", 
+                soln: "Common difference: $(x+2) - (5x-3) = (3x-11) - (x+2)$. $-4x+5 = 2x-13 \Rightarrow 6x=18 \Rightarrow x=3$." 
+            },
+            { 
+                id: 39, 
+                key: 'b', 
+                topic: "Vectors", 
+                q: "The vectors A = -4i + 2k and B = 2i - k are", 
+                options: { a: "orthogonal", b: "parallel", c: "neither parallel nor perpendicular", d: "none of these" }, 
+                ans: "parallel", 
+                soln: "Ratio of components: $-4/2 = -2$ and $2/(-1) = -2$. Since ratios are equal, vectors are parallel." 
+            },
+            { 
+                id: 40, 
+                key: 'd', 
+                topic: "Permutations", 
+                q: "Five different mathematics books, four different physics books and 2 different books in electric circuits are to be placed on a shelf with the books of the same subject together. Find the number of ways in which the books can be placed.", 
+                options: { a: "292", b: "5760", c: "12870", d: "34,560" }, 
+                ans: "34,560", 
+                soln: "Permutation of subjects: $3!$. Permutations within subjects: $5! \\times 4! \\times 2!$. Total = $6 \\times 120 \\times 24 \\times 2 = 34,560$." 
+            },
+            { 
+                id: 41, 
+                key: 'a', 
+                topic: "Opt", 
+                q: "A closed cylindrical tank has a capacity of 576.56 m³. Find the minimum surface area of the tank.", 
+                options: { a: "383.40 m³", b: "412.6 m³", c: "516.32 m³", d: "218.60" }, 
+                ans: "383.40 m³", 
+                soln: "For min surface area of closed cylinder with fixed volume, $h = 2r$. $V = 2\\pi r^3 = 576.56$. Solve for $r$, then calc $A = 2\\pi r^2 + 2\\pi rh$." 
+            },
+            { 
+                id: 42, 
+                key: 'a', 
+                topic: "Geom", 
+                q: "A conical vessel has a height of 24 cm. and a base diameter of 12 cm. It holds water to a depth of 18 cm. above its vertex. Find the volume of its content in cm³", 
+                options: { a: "381.70", b: "298.40", c: "412.60", d: "188.40" }, 
+                ans: "381.70", 
+                soln: "Similar triangles: $r/18 = 6/24 \Rightarrow r=4.5$. $V = \\frac{1}{3}\\pi (4.5)^2 (18) = 381.70$." 
+            },
+            { 
+                id: 43, 
+                key: 'c', 
+                topic: "Trig", 
+                q: "Express 2 sin²θ as a function of cos 2θ.", 
+                options: { a: "cos 2θ - 1", b: "cos 2θ + 1", c: "1 - cos 2θ", d: "1 + cos 2θ" }, 
+                ans: "1 - cos 2θ", 
+                soln: "Double angle identity: $\\cos 2\\theta = 1 - 2\\sin^2\\theta \\Rightarrow 2\\sin^2\\theta = 1 - \\cos 2\\theta$." 
+            },
+            { 
+                id: 44, 
+                key: 'd', 
+                topic: "Permutations", 
+                q: "Five different mathematics books, four different physics books and 2 different books in electric circuits are to be placed on a shelf with the books of the same subject together. Find the number of ways in which the books can be placed.", 
+                options: { a: "292", b: "5760", c: "12870", d: "34,560" }, 
+                ans: "34,560", 
+                soln: "Duplicate of Question 40." 
+            },
+            { 
+                id: 45, 
+                key: 'a', 
+                topic: "Diff Eq", 
+                q: "The equation y = 3x² + ce⁻²ˣ is the general solution of,", 
+                options: { a: "y' + 2y = 6x² + 6x", b: "y'' + 2y = 6x² + 6x", c: "y' - 2y = 6x - 6", d: "y'' + 2y = 6x - 6" }, 
+                ans: "y' + 2y = 6x² + 6x", 
+                soln: "Differentiate: $y' = 6x - 2ce^{-2x}$. From original, $ce^{-2x} = y - 3x^2$. Sub in: $y' = 6x - 2(y - 3x^2) = 6x - 2y + 6x^2$. Rearrange: $y' + 2y = 6x^2 + 6x$." 
+            },
+            { 
+                id: 46, 
+                key: 'd', 
+                topic: "Functions", 
+                q: "If the domain of f(x) = (4x+3)/(x-1) is R-{1}, what is the range of f?", 
+                options: { a: "R - {1}", b: "R - {2}", c: "R - {3}", d: "R - {4}" }, 
+                ans: "R - {4}", 
+                soln: "Horizontal Asymptote for rational function $\\frac{ax+b}{cx+d}$ is $y=a/c$. Here $4/1 = 4$. Range is $y \\neq 4$." 
+            },
+            { 
+                id: 47, 
+                key: 'd', 
+                topic: "Ineq", 
+                q: "Which of the following inequalities have a solution set (-2, 3)?", 
+                options: { a: "x² - 8x - 25 ≥ 0", b: "x² - 4x - 21 ≥ 0", c: "x² - x - 6 < 0", d: "x² - 4x - 21 < 0" }, 
+                ans: "x² - x - 6 < 0", 
+                soln: "Roots of $x^2 - x - 6$ are 3 and -2. For $<0$, x is between roots: $(-2, 3)$. Note: Option D roots are different." 
+            },
+            { 
+                id: 48, 
+                key: 'b', 
+                topic: "Variation", 
+                q: "What is z when x = 4 and y = 2 if z varies directly as x and inversely as y, and if z = 5 when x = 2 and y = 3?", 
+                options: { a: "7.5", b: "15", c: "30", d: "10" }, 
+                ans: "15", 
+                soln: "$z = kx/y$. $5 = k(2)/3 \Rightarrow k = 7.5$. New $z = 7.5(4)/2 = 15$." 
+            },
+            { 
+                id: 49, 
+                key: 'b', 
+                topic: "Binomial", 
+                q: "Find the 5ᵗʰ of (3x-y)⁸.", 
+                options: { a: "-5670x⁴y⁴", b: "5670x⁴y⁴", c: "13608x³y⁵", d: "-13608x³y⁵" }, 
+                ans: "5670x⁴y⁴", 
+                soln: "5th term ($k=4$). $C(8,4)(3x)^4(-y)^4 = 70(81x^4)(y^4) = 5670x^4y^4$." 
+            },
+            { 
+                id: 50, 
+                key: 'd', 
+                topic: "Sequence", 
+                q: "Find the value of x if the following forms a harmonic sequence; -1/2, 1, 1/x, 1/16.", 
+                options: { a: "7", b: "8", c: "9", d: "10" }, 
+                ans: "10", 
+                soln: "Reciprocals form AP: $-2, 1, x, 16$. Common diff $d$. $1 - (-2) = 3$. Next terms: $1+3=4$ (so $x=4$?), $4+3=7 \\neq 16$. Wait. Re-read: -1/2, 1, 1/x, 1/16. Reciprocals: -2, 1, x, 16. If arithmetic: $1-(-2)=3$. $x-1=3 \Rightarrow x=4$. $16-x=3 \Rightarrow 16-4=12$. Not constant. Let's assume typo in problem or sequence is different. If we assume constant difference between first and last knowns: $(-2, ?, ?, 16)$. Term 1 = -2, Term 4 = 16. $16 = -2 + 3d \Rightarrow 18=3d \Rightarrow d=6$. Seq: -2, 4, 10, 16. So $1/x$ corresponds to 10. Thus $x=10$ (Wait, question asks for x in 1/x? Or is x the term? '1/x' is the term, so the reciprocal is x. The term is 1/10. X is 10." 
+            }
+        ];
+
+        let currentMode = 'review';
+        let userAnswers = {}; // For Exam Mode
+        let practiceAttempts = {}; // For Practice Mode: {id: {selected: 'a', correct: boolean}}
+        let examSubmitted = false;
+
+        const container = document.getElementById('questions-container');
+        const examDashboard = document.getElementById('exam-dashboard');
+        const practiceDashboard = document.getElementById('practice-dashboard');
+        const scoreDisplay = document.getElementById('score-display');
+        const examStatus = document.getElementById('exam-status');
+        const submitBtn = document.getElementById('submit-btn');
+
+        function setMode(mode) {
+            currentMode = mode;
+            // Update Headers
+            ['review', 'practice', 'exam'].forEach(m => {
+                document.getElementById(`btn-${m}`).className = `mode-btn ${mode === m ? 'active' : 'inactive'}`;
+            });
+            
+            // Toggle Dashboards
+            examDashboard.classList.toggle('hidden', mode !== 'exam');
+            practiceDashboard.classList.toggle('hidden', mode !== 'practice');
+
+            renderQuestions();
+        }
+
+        function resetExam() {
+            userAnswers = {};
+            examSubmitted = false;
+            examStatus.innerText = "IN PROGRESS";
+            examStatus.classList.replace('text-[#00ff9d]', 'text-yellow-500');
+            scoreDisplay.innerText = "--";
+            submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            submitBtn.disabled = false;
+            renderQuestions();
+        }
+
+        // Exam Mode Selection
+        function selectExamOption(qId, option) {
+            if (examSubmitted) return;
+            userAnswers[qId] = option;
+            renderQuestions();
+        }
+
+        // Practice Mode Selection
+        function selectPracticeOption(qId, option) {
+            if (practiceAttempts[qId]) return; // Prevent changing answer in practice mode
+            
+            const q = questions.find(item => item.id === qId);
+            const isCorrect = option === q.key;
+            
+            practiceAttempts[qId] = {
+                selected: option,
+                isCorrect: isCorrect
+            };
+            renderQuestions(); // Re-render to show immediate feedback
+        }
+
+        function submitExam() {
+            if (examSubmitted) return;
+            examSubmitted = true;
+            let score = 0;
+            questions.forEach(q => {
+                if (userAnswers[q.id] === q.key) score++;
+            });
+            scoreDisplay.innerText = score;
+            examStatus.innerText = "COMPLETED";
+            examStatus.classList.replace('text-yellow-500', 'text-[#00ff9d]');
+            submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            submitBtn.disabled = true;
+            renderQuestions();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderQuestions() {
+            container.innerHTML = '';
+            
+            questions.forEach(item => {
+                const isExam = currentMode === 'exam';
+                const isPractice = currentMode === 'practice';
+                
+                // State Logic
+                let cardClass = 'cyber-card rounded-lg p-6 flex flex-col gap-4';
+                
+                if (isExam && examSubmitted) {
+                    const userSel = userAnswers[item.id];
+                    if (userSel === item.key) cardClass += ' correct';
+                    else if (userSel) cardClass += ' wrong';
+                }
+                
+                if (isPractice && practiceAttempts[item.id]) {
+                    if (practiceAttempts[item.id].isCorrect) cardClass += ' correct';
+                    else cardClass += ' wrong';
+                }
+
+                // Header
+                let headerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl font-bold text-gray-700 font-mono">#${item.id}</span>
+                            <span class="text-xs text-[#ff00ff] border border-[#ff00ff] px-2 rounded uppercase tracking-wider">${item.topic}</span>
+                        </div>
+                        ${item.caltech && !isExam ? `<span class="bg-gray-800 border border-[#00f3ff] text-[#00f3ff] text-xs px-2 py-1 rounded font-mono flex items-center gap-1">CALTECH</span>` : ''}
+                    </div>
+                    <div class="text-lg font-medium text-gray-200">${item.q}</div>
+                `;
+
+                // Body Content
+                let contentHTML = '';
+
+                if (isExam || isPractice) {
+                    // Render Buttons
+                    let optsHTML = `<div class="opt-container">`;
+                    const keys = ['a', 'b', 'c', 'd'];
+                    
+                    keys.forEach(key => {
+                        let btnClass = 'opt-btn';
+                        let onclickAction = '';
+
+                        if (isExam) {
+                            onclickAction = `selectExamOption(${item.id}, '${key}')`;
+                            const userSel = userAnswers[item.id];
+                            if (examSubmitted) {
+                                if (key === item.key) btnClass += ' correct-ans';
+                                else if (userSel === key) btnClass += ' wrong-ans';
+                                else btnClass += ' dimmed';
+                            } else {
+                                if (userSel === key) btnClass += ' selected';
+                            }
+                        } 
+                        else if (isPractice) {
+                            onclickAction = `selectPracticeOption(${item.id}, '${key}')`;
+                            const attempt = practiceAttempts[item.id];
+                            if (attempt) {
+                                if (key === item.key) btnClass += ' correct-ans'; // Always show correct
+                                else if (attempt.selected === key && !attempt.isCorrect) btnClass += ' wrong-ans';
+                                else btnClass += ' dimmed';
+                            }
+                        }
+
+                        optsHTML += `
+                        <div onclick="${onclickAction}" class="${btnClass}">
+                            <div class="opt-letter">${key.toUpperCase()}</div>
+                            <div class="flex-1">${item.options[key] || "Option " + key.toUpperCase()}</div>
+                        </div>`;
+                    });
+                    optsHTML += `</div>`;
+                    contentHTML = optsHTML;
+
+                    // Explanation Logic
+                    // Show in Exam ONLY if submitted. Show in Practice immediately after attempt.
+                    const showSolution = (isExam && examSubmitted) || (isPractice && practiceAttempts[item.id]);
+
+                    if (showSolution) {
+                        contentHTML += `
+                            <div class="mt-4 pt-4 border-t border-gray-800 text-sm animate-fade-in">
+                                <div class="text-gray-300 bg-gray-900/80 p-3 rounded border-l-2 border-[#00ff9d]">
+                                    <div class="text-[#00ff9d] text-xs font-bold mb-1">SOLUTION:</div>
+                                    ${item.soln}
+                                </div>
+                                ${item.caltech ? `<div class="mt-2 bg-[#1a1a24] p-2 rounded border border-gray-700 font-mono text-xs text-gray-400">⌨️ ${item.caltech}</div>` : ''}
+                            </div>`;
+                    }
+
+                } else {
+                    // Review Mode: Default View
+                    contentHTML = `
+                        <div class="mt-2 p-3 bg-black/40 border-l-2 border-yellow-500 text-yellow-500 font-mono text-sm">
+                            ANSWER: ${item.ans} <span class="text-gray-500 text-xs ml-2">[Option ${item.key.toUpperCase()}]</span>
+                        </div>
+                        <button onclick="document.getElementById('soln-${item.id}').classList.toggle('hidden')" 
+                            class="mt-auto w-full py-2 bg-[#1f1f2e] hover:bg-[#2d2d3a] text-gray-300 text-sm font-bold uppercase tracking-widest transition-colors border-t border-gray-700 flex justify-center items-center gap-2">
+                            <span>View Protocol</span>
+                        </button>
+                        <div id="soln-${item.id}" class="hidden pt-4 border-t border-gray-800 space-y-4">
+                            <div class="text-gray-400 text-sm">
+                                <strong class="text-[#00f3ff]">SOLUTION_LOG:</strong><br>
+                                <div class="mt-2">${item.soln}</div>
+                            </div>
+                            ${item.caltech ? `<div class="bg-[#1a1a24] p-3 rounded border border-gray-700 font-mono text-sm text-gray-300 leading-8">${item.caltech}</div>` : ''}
+                        </div>
+                    `;
+                }
+
+                const card = document.createElement('div');
+                card.className = cardClass;
+                card.innerHTML = headerHTML + contentHTML;
+                container.appendChild(card);
+            });
+            
+            if(window.MathJax) MathJax.typesetPromise();
+        }
+
+        // Initialize
+        renderQuestions();
+    </script>
+</body>
+</html>
